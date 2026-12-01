@@ -1,3 +1,4 @@
+using System.IO;
 using MySql.Data.MySqlClient;
 using StudyHub.Database;
 using StudyHub.Models;
@@ -12,15 +13,14 @@ public class ResourceService
         using var conn = DbConnectionFactory.GetConnection();
         string sql = @"INSERT INTO resources (student_id, title, description, subject, author_name, resource_type, file_path_or_url)
                        VALUES (@sid, @title, @desc, @subj, @author, @type, @path)";
-
         using var cmd = new MySqlCommand(sql, conn);
         cmd.Parameters.AddWithValue("@sid", studentId);
-        cmd.Parameters.AddWithValue("@title", title);
-        cmd.Parameters.AddWithValue("@desc", description);
-        cmd.Parameters.AddWithValue("@subj", subject);
-        cmd.Parameters.AddWithValue("@author", authorName);
+        cmd.Parameters.AddWithValue("@title", title.Trim());
+        cmd.Parameters.AddWithValue("@desc", description.Trim());
+        cmd.Parameters.AddWithValue("@subj", subject.Trim());
+        cmd.Parameters.AddWithValue("@author", authorName.Trim());
         cmd.Parameters.AddWithValue("@type", resourceType);
-        cmd.Parameters.AddWithValue("@path", filePathOrUrl);
+        cmd.Parameters.AddWithValue("@path", filePathOrUrl.Trim());
         cmd.ExecuteNonQuery();
     }
 
@@ -44,7 +44,7 @@ public class ResourceService
         using var conn = DbConnectionFactory.GetConnection();
         string sql = "SELECT * FROM resources WHERE title LIKE @kw OR subject LIKE @kw ORDER BY date_uploaded DESC";
         using var cmd = new MySqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("@kw", $"%{keyword}%");
+        cmd.Parameters.AddWithValue("@kw", $"%{keyword.Trim()}%");
         return ReadResourceList(cmd);
     }
 
@@ -55,23 +55,34 @@ public class ResourceService
                        SET title = @title, description = @desc, subject = @subj, 
                            author_name = @author, file_path_or_url = @path
                        WHERE resource_id = @id";
-
         using var cmd = new MySqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("@title", resource.Title);
-        cmd.Parameters.AddWithValue("@desc", resource.Description);
-        cmd.Parameters.AddWithValue("@subj", resource.Subject);
-        cmd.Parameters.AddWithValue("@author", resource.AuthorName);
-        cmd.Parameters.AddWithValue("@path", resource.FilePathOrUrl);
+        cmd.Parameters.AddWithValue("@title", resource.Title.Trim());
+        cmd.Parameters.AddWithValue("@desc", resource.Description.Trim());
+        cmd.Parameters.AddWithValue("@subj", resource.Subject.Trim());
+        cmd.Parameters.AddWithValue("@author", resource.AuthorName.Trim());
+        cmd.Parameters.AddWithValue("@path", resource.FilePathOrUrl.Trim());
         cmd.Parameters.AddWithValue("@id", resource.ResourceId);
         cmd.ExecuteNonQuery();
     }
 
     public bool DeleteResource(int resourceId)
     {
+        var existing = GetById(resourceId);
         using var conn = DbConnectionFactory.GetConnection();
         using var cmd = new MySqlCommand("DELETE FROM resources WHERE resource_id = @id", conn);
         cmd.Parameters.AddWithValue("@id", resourceId);
-        return cmd.ExecuteNonQuery() > 0;
+        bool deleted = cmd.ExecuteNonQuery() > 0;
+
+        if (deleted && existing != null &&
+            existing.ResourceType.Equals("PDF", StringComparison.OrdinalIgnoreCase) &&
+            existing.FilePathOrUrl.StartsWith(SecurityHelper.GetManagedStorageDirectory(), StringComparison.OrdinalIgnoreCase) &&
+            File.Exists(existing.FilePathOrUrl))
+        {
+            try { File.Delete(existing.FilePathOrUrl); }
+            catch { /* ignore if file is open */ }
+        }
+
+        return deleted;
     }
 
     public bool ToggleBookmark(int studentId, int resourceId)

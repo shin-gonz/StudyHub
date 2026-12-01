@@ -15,25 +15,39 @@ public class ModerationService
         _commentService = commentService;
     }
 
-    public void SubmitReport(int reporterId, int targetId, string targetType, string reason)
+    public void SubmitReport(int reporterId, int targetId, string targetType, string reason, string targetSummary = "")
     {
         using var conn = DbConnectionFactory.GetConnection();
-        string sql = @"INSERT INTO reports (reporter_id, target_id, target_type, reason)
-                       VALUES (@repId, @tId, @tType, @reason)";
+        string sql = @"INSERT INTO reports (reporter_id, target_id, target_type, target_snapshot, reason)
+                       VALUES (@repId, @tId, @tType, @snap, @reason)";
         using var cmd = new MySqlCommand(sql, conn);
         cmd.Parameters.AddWithValue("@repId", reporterId);
         cmd.Parameters.AddWithValue("@tId", targetId);
         cmd.Parameters.AddWithValue("@tType", targetType);
-        cmd.Parameters.AddWithValue("@reason", reason);
+        cmd.Parameters.AddWithValue("@snap", targetSummary);
+        cmd.Parameters.AddWithValue("@reason", reason.Trim());
         cmd.ExecuteNonQuery();
     }
 
-    public List<Report> GetPendingReports()
+    public List<Report> GetAllReports()
     {
         var list = new List<Report>();
         using var conn = DbConnectionFactory.GetConnection();
-        using var cmd = new MySqlCommand("SELECT * FROM reports WHERE status = 'Pending' ORDER BY date_reported ASC", conn);
+        string sql = @"
+            SELECT rep.*, u.full_name AS reporter_name,
+                   COALESCE(
+                       NULLIF(rep.target_snapshot, ''),
+                       CASE 
+                           WHEN rep.target_type = 'Resource' THEN (SELECT title FROM resources WHERE resource_id = rep.target_id)
+                           WHEN rep.target_type = 'Comment' THEN (SELECT content FROM comments WHERE comment_id = rep.target_id)
+                       END,
+                       CONCAT(rep.target_type, ' #', rep.target_id)
+                   ) AS target_summary
+            FROM reports rep
+            INNER JOIN users u ON rep.reporter_id = u.user_id
+            ORDER BY FIELD(rep.status, 'Pending', 'Resolved', 'Dismissed'), rep.date_reported DESC";
 
+        using var cmd = new MySqlCommand(sql, conn);
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
         {
@@ -44,11 +58,16 @@ public class ModerationService
                 reader.GetString("target_type"),
                 reader.GetString("reason"),
                 reader.GetString("status"),
-                reader.GetDateTime("date_reported")
+                reader.GetDateTime("date_reported"),
+                reader.GetString("reporter_name"),
+                reader.GetString("target_summary")
             ));
         }
         return list;
     }
+
+    public List<Report> GetPendingReports() =>
+        GetAllReports().Where(r => r.Status == "Pending").ToList();
 
     public bool DismissReport(int reportId)
     {

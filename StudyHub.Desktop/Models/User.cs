@@ -1,3 +1,5 @@
+using StudyHub.Services;
+
 namespace StudyHub.Models;
 
 public abstract class User
@@ -5,14 +7,14 @@ public abstract class User
     private int _userId;
     private string _fullName;
     private string _email;
-    private string _password;
+    private string _passwordHash;
 
-    protected User(int userId, string fullName, string email, string password)
+    protected User(int userId, string fullName, string email, string passwordHash)
     {
         _userId = userId;
         _fullName = fullName;
         _email = email;
-        _password = password;
+        _passwordHash = passwordHash;
     }
 
     public int GetUserId() => _userId;
@@ -22,12 +24,12 @@ public abstract class User
     protected void SetFullName(string fullName)
     {
         if (!string.IsNullOrWhiteSpace(fullName))
-            _fullName = fullName;
+            _fullName = fullName.Trim();
     }
 
-    public bool VerifyPassword(string inputPassword) => _password == inputPassword;
+    public bool VerifyPassword(string inputPassword) =>
+        SecurityHelper.VerifyPassword(inputPassword, _passwordHash, out _);
 
-    // Polymorphic methods implemented differently by Student and Administrator
     public abstract List<string> GetDashboardOptions();
     public abstract bool CanModerateContent();
 }
