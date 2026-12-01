@@ -10,49 +10,70 @@ public class AuthenticationService
     {
         using var conn = DbConnectionFactory.GetConnection();
 
-        // Check if email already exists
         using var checkCmd = new MySqlCommand("SELECT COUNT(*) FROM users WHERE email = @email", conn);
-        checkCmd.Parameters.AddWithValue("@email", email);
+        checkCmd.Parameters.AddWithValue("@email", email.Trim().ToLowerInvariant());
         if (Convert.ToInt32(checkCmd.ExecuteScalar()) > 0)
             return null;
+
+        string hashedPassword = SecurityHelper.HashPassword(password);
 
         string insertSql = @"INSERT INTO users (full_name, email, password, role, course, year_level)
                              VALUES (@name, @email, @pass, 'Student', @course, @year);
                              SELECT LAST_INSERT_ID();";
-
         using var cmd = new MySqlCommand(insertSql, conn);
-        cmd.Parameters.AddWithValue("@name", fullName);
-        cmd.Parameters.AddWithValue("@email", email);
-        cmd.Parameters.AddWithValue("@pass", password);
-        cmd.Parameters.AddWithValue("@course", course);
-        cmd.Parameters.AddWithValue("@year", yearLevel);
+        cmd.Parameters.AddWithValue("@name", fullName.Trim());
+        cmd.Parameters.AddWithValue("@email", email.Trim().ToLowerInvariant());
+        cmd.Parameters.AddWithValue("@pass", hashedPassword);
+        cmd.Parameters.AddWithValue("@course", course.Trim());
+        cmd.Parameters.AddWithValue("@year", yearLevel.Trim());
 
         int newId = Convert.ToInt32(cmd.ExecuteScalar());
-        return new Student(newId, fullName, email, password, course, yearLevel);
+        return new Student(newId, fullName.Trim(), email.Trim().ToLowerInvariant(), hashedPassword, course.Trim(), yearLevel.Trim());
     }
 
     public User? ValidateLogin(string email, string password)
     {
         using var conn = DbConnectionFactory.GetConnection();
-        string sql = "SELECT * FROM users WHERE email = @email AND password = @pass LIMIT 1";
-
+        string sql = "SELECT * FROM users WHERE email = @email LIMIT 1";
         using var cmd = new MySqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("@email", email);
-        cmd.Parameters.AddWithValue("@pass", password);
+        cmd.Parameters.AddWithValue("@email", email.Trim().ToLowerInvariant());
 
-        using var reader = cmd.ExecuteReader();
-        if (!reader.Read()) return null;
+        int id;
+        string name;
+        string storedHash;
+        string role;
+        string course = "";
+        string year = "";
 
-        int id = reader.GetInt32("user_id");
-        string name = reader.GetString("full_name");
-        string role = reader.GetString("role");
+        using (var reader = cmd.ExecuteReader())
+        {
+            if (!reader.Read()) return null;
+
+            id = reader.GetInt32("user_id");
+            name = reader.GetString("full_name");
+            storedHash = reader.GetString("password");
+            role = reader.GetString("role");
+            course = reader.IsDBNull(reader.GetOrdinal("course")) ? "" : reader.GetString("course");
+            year = reader.IsDBNull(reader.GetOrdinal("year_level")) ? "" : reader.GetString("year_level");
+        }
+
+        if (!SecurityHelper.VerifyPassword(password, storedHash, out bool needsRehash))
+            return null;
+
+        if (needsRehash)
+        {
+            string upgradedHash = SecurityHelper.HashPassword(password);
+            using var upCmd = new MySqlCommand("UPDATE users SET password = @p WHERE user_id = @id", conn);
+            upCmd.Parameters.AddWithValue("@p", upgradedHash);
+            upCmd.Parameters.AddWithValue("@id", id);
+            upCmd.ExecuteNonQuery();
+            storedHash = upgradedHash;
+        }
 
         if (role == "Administrator")
-            return new Administrator(id, name, email, password);
+            return new Administrator(id, name, email.Trim(), storedHash);
 
-        string course = reader.IsDBNull(reader.GetOrdinal("course")) ? "" : reader.GetString("course");
-        string year = reader.IsDBNull(reader.GetOrdinal("year_level")) ? "" : reader.GetString("year_level");
-        return new Student(id, name, email, password, course, year);
+        return new Student(id, name, email.Trim(), storedHash, course, year);
     }
 
     public void UpdateStudentProfile(Student student)
@@ -61,7 +82,6 @@ public class AuthenticationService
         string sql = @"UPDATE users 
                        SET full_name = @name, course = @course, year_level = @year 
                        WHERE user_id = @id";
-
         using var cmd = new MySqlCommand(sql, conn);
         cmd.Parameters.AddWithValue("@name", student.GetFullName());
         cmd.Parameters.AddWithValue("@course", student.Course);
