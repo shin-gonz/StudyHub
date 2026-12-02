@@ -217,9 +217,9 @@ public static class UiHelpers
             ForeColor = StudyHubTheme.TextDark,
             BackColor = badgeOverride != null ? Color.FromArgb(222, 230, 212) : StudyHubTheme.SoftFieldBg,
             AutoSize = true,
-            Padding = new Padding(10, 4, 10, 4),
-            Location = new Point(width - 134, 21)
+            Padding = new Padding(12, 5, 12, 5)
         };
+        countBadge.Location = new Point(Math.Max(20, width - countBadge.PreferredWidth - 20), 20);
         StudyHubTheme.ApplyRoundedRegion(countBadge, 10);
         bar.Controls.Add(countBadge);
 

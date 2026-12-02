@@ -7,7 +7,7 @@ namespace StudyHub.Database;
 public static class DbConnectionFactory
 {
     private const string DefaultConnectionString =
-        "Server=localhost;Port=3306;Database=studyhub_db;Uid=root;Pwd=umtc;SslMode=Preferred;";
+        "Server=localhost;Port=3306;Database=studyhub_db;Uid=root;Pwd=root123;SslMode=Preferred;";
 
     private static string ResolveConnectionString()
     {
