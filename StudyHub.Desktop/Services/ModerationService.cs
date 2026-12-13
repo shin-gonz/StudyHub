@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using MySql.Data.MySqlClient;
 using StudyHub.Database;
 using StudyHub.Models;
@@ -24,7 +27,9 @@ public class ModerationService
         cmd.Parameters.AddWithValue("@repId", reporterId);
         cmd.Parameters.AddWithValue("@tId", targetId);
         cmd.Parameters.AddWithValue("@tType", targetType);
-        cmd.Parameters.AddWithValue("@snap", targetSummary);
+        cmd.Parameters.AddWithValue(
+            "@snap",
+            string.IsNullOrWhiteSpace(targetSummary) ? DBNull.Value : targetSummary.Trim());
         cmd.Parameters.AddWithValue("@reason", reason.Trim());
         cmd.ExecuteNonQuery();
     }
@@ -36,8 +41,8 @@ public class ModerationService
         string sql = @"
             SELECT rep.*, u.full_name AS reporter_name,
                    COALESCE(
-                       NULLIF(rep.target_snapshot, ''),
-                       CASE 
+                       NULLIF(TRIM(rep.target_snapshot), ''),
+                       CASE
                            WHEN rep.target_type = 'Resource' THEN (SELECT title FROM resources WHERE resource_id = rep.target_id)
                            WHEN rep.target_type = 'Comment' THEN (SELECT content FROM comments WHERE comment_id = rep.target_id)
                        END,
@@ -46,11 +51,16 @@ public class ModerationService
             FROM reports rep
             INNER JOIN users u ON rep.reporter_id = u.user_id
             ORDER BY FIELD(rep.status, 'Pending', 'Resolved', 'Dismissed'), rep.date_reported DESC";
-
         using var cmd = new MySqlCommand(sql, conn);
         using var reader = cmd.ExecuteReader();
+        int summaryOrdinal = reader.GetOrdinal("target_summary");
+
         while (reader.Read())
         {
+            string summary = reader.IsDBNull(summaryOrdinal)
+                ? $"{reader.GetString("target_type")} #{reader.GetInt32("target_id")}"
+                : reader.GetString(summaryOrdinal);
+
             list.Add(new Report(
                 reader.GetInt32("report_id"),
                 reader.GetInt32("reporter_id"),
@@ -60,7 +70,7 @@ public class ModerationService
                 reader.GetString("status"),
                 reader.GetDateTime("date_reported"),
                 reader.GetString("reporter_name"),
-                reader.GetString("target_summary")
+                summary
             ));
         }
         return list;
@@ -81,7 +91,6 @@ public class ModerationService
     {
         var report = GetPendingReports().FirstOrDefault(r => r.ReportId == reportId && r.TargetType == "Resource");
         if (report == null) return false;
-
         _resourceService.DeleteResource(report.TargetId);
         MarkReportResolved(reportId);
         return true;
@@ -91,7 +100,6 @@ public class ModerationService
     {
         var report = GetPendingReports().FirstOrDefault(r => r.ReportId == reportId && r.TargetType == "Comment");
         if (report == null) return false;
-
         _commentService.DeleteComment(report.TargetId);
         MarkReportResolved(reportId);
         return true;

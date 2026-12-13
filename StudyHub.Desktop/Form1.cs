@@ -23,7 +23,6 @@ public partial class Form1 : Form
     public Form1()
     {
         _moderationService = new ModerationService(_resourceService, _commentService);
-
         Text = "StudyHub — A Learning Community Platform";
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(1080, 720);
@@ -31,7 +30,6 @@ public partial class Form1 : Form
         Font = new Font("Segoe UI", 10);
         BackColor = StudyHubTheme.CanvasBg;
         DoubleBuffered = true;
-
         ShowLoginScreen();
     }
 
@@ -45,7 +43,6 @@ public partial class Form1 : Form
     {
         _currentUser = null;
         Controls.Clear();
-
         var authView = new AuthView(_authService, user =>
         {
             _currentUser = user;
@@ -75,7 +72,7 @@ public partial class Form1 : Form
             Margin = new Padding(0),
             Padding = new Padding(0)
         };
-        shell.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 270f));
+        shell.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 296f));
         shell.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         Controls.Add(shell);
 
@@ -96,7 +93,6 @@ public partial class Form1 : Form
     private void LoadActiveView()
     {
         if (_contentHost == null || _currentUser == null) return;
-
         _contentHost.Controls.Clear();
 
         UserControl view = _currentUser switch
@@ -148,26 +144,40 @@ public partial class Form1 : Form
         {
             bool isSelected = _activeNav == item;
             string captured = item;
+            int pillWidth = Math.Max(246, side.Width - 32);
 
-            var navPill = new TransparentPanel { Location = new Point(18, y), Size = new Size(234, 48), Cursor = Cursors.Hand };
+            var navPill = new TransparentPanel
+            {
+                Location = new Point(16, y),
+                Size = new Size(pillWidth, 48),
+                Cursor = Cursors.Hand
+            };
+
             navPill.Paint += (_, e) =>
             {
                 if (isSelected)
-                    StudyHubTheme.DrawRoundedCard(e.Graphics, new Rectangle(0, 0, navPill.Width, navPill.Height), 14, StudyHubTheme.DeepSpaceSparkle);
+                    StudyHubTheme.DrawRoundedCard(
+                        e.Graphics,
+                        new Rectangle(0, 0, navPill.Width, navPill.Height),
+                        14,
+                        StudyHubTheme.DeepSpaceSparkle);
 
-                StudyHubTheme.DrawNavIcon(e.Graphics, captured, new Rectangle(16, 14, 20, 20), Color.White);
+                StudyHubTheme.DrawNavIcon(e.Graphics, captured, new Rectangle(14, 14, 20, 20), Color.White);
 
                 TextRenderer.DrawText(
                     e.Graphics,
                     captured,
-                    new Font("Georgia", 11f),
-                    new Rectangle(46, 0, navPill.Width - 52, navPill.Height),
+                    new Font("Georgia", 9.5f),
+                    new Rectangle(40, 0, navPill.Width - 46, navPill.Height),
                     Color.White,
-                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
             };
+
             navPill.Click += (_, _) =>
             {
                 _activeNav = captured;
+                if (captured == "Browse & Search")
+                    _searchFilter = "";
                 ShowWorkspace();
             };
 
@@ -182,9 +192,15 @@ public partial class Form1 : Form
             Anchor = AnchorStyles.Bottom | AnchorStyles.Left,
             Cursor = Cursors.Hand
         };
+
         logoutPanel.Paint += (_, e) =>
         {
-            StudyHubTheme.DrawRoundedCard(e.Graphics, new Rectangle(0, 0, logoutPanel.Width, logoutPanel.Height), 14, StudyHubTheme.DeepSpaceSparkle);
+            StudyHubTheme.DrawRoundedCard(
+                e.Graphics,
+                new Rectangle(0, 0, logoutPanel.Width, logoutPanel.Height),
+                14,
+                StudyHubTheme.DeepSpaceSparkle);
+
             TextRenderer.DrawText(
                 e.Graphics,
                 "Log out",
@@ -193,6 +209,7 @@ public partial class Form1 : Form
                 Color.White,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         };
+
         logoutPanel.Click += (_, _) => ShowLoginScreen();
         side.Controls.Add(logoutPanel);
 
@@ -214,7 +231,11 @@ public partial class Form1 : Form
             var searchPill = new TransparentPanel { Location = new Point(36, 18), Size = new Size(340, 40) };
             searchPill.Paint += (_, e) =>
             {
-                StudyHubTheme.DrawRoundedCard(e.Graphics, new Rectangle(0, 0, searchPill.Width, searchPill.Height), 12, StudyHubTheme.SearchPillBg);
+                StudyHubTheme.DrawRoundedCard(
+                    e.Graphics,
+                    new Rectangle(0, 0, searchPill.Width, searchPill.Height),
+                    12,
+                    StudyHubTheme.SearchPillBg);
             };
 
             var searchBtn = new TransparentPanel

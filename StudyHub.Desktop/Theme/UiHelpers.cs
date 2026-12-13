@@ -28,7 +28,6 @@ public static class UiHelpers
             using var brush = new LinearGradientBrush(rect, StudyHubTheme.PhthaloGreen, StudyHubTheme.HeroTealEnd, 25f);
             e.Graphics.FillPath(brush, path);
         };
-
         var tag = new Label
         {
             Text = badgeText,
@@ -40,7 +39,6 @@ public static class UiHelpers
             Location = new Point(28, 22)
         };
         StudyHubTheme.ApplyRoundedRegion(tag, 10);
-
         var welcome = new Label
         {
             Text = welcomeText,
@@ -50,7 +48,6 @@ public static class UiHelpers
             AutoSize = true,
             Location = new Point(28, 56)
         };
-
         var desc = new Label
         {
             Text = subtitleText,
@@ -60,9 +57,7 @@ public static class UiHelpers
             AutoSize = true,
             Location = new Point(28, 98)
         };
-
         hero.Controls.AddRange(new Control[] { tag, welcome, desc });
-
         if (showUploadButton && onUploadClick != null)
         {
             var uploadBtn = StudyHubTheme.CreateRoundedButton("+ Upload Resource", StudyHubTheme.BrightLimeBtn, Color.White, 14, new Font("Georgia", 11f));
@@ -71,7 +66,6 @@ public static class UiHelpers
             uploadBtn.Click += (_, _) => onUploadClick();
             hero.Controls.Add(uploadBtn);
         }
-
         return hero;
     }
 
@@ -84,7 +78,6 @@ public static class UiHelpers
         int gap = 18;
         int cardW = (contentWidth - (gap * 2)) / 3;
         int lastW = contentWidth - (cardW * 2) - (gap * 2);
-
         var row = new FlowLayoutPanel
         {
             Size = new Size(contentWidth, 106),
@@ -93,7 +86,6 @@ public static class UiHelpers
             Margin = new Padding(0, 0, 0, 16),
             Padding = new Padding(0)
         };
-
         row.Controls.Add(MakeStatCard(c1.Title, c1.Value, c1.Caption, c1.CapColor, c1.Icon, cardW, new Padding(0, 0, gap, 0)));
         row.Controls.Add(MakeStatCard(c2.Title, c2.Value, c2.Caption, c2.CapColor, c2.Icon, cardW, new Padding(0, 0, gap, 0)));
         row.Controls.Add(MakeStatCard(c3.Title, c3.Value, c3.Caption, c3.CapColor, c3.Icon, lastW, new Padding(0)));
@@ -113,11 +105,9 @@ public static class UiHelpers
             var badgeRect = new Rectangle(width - 54, 34, 36, 36);
             Color badgeFill = iconType == "bookmark" ? Color.FromArgb(212, 224, 232) : Color.FromArgb(222, 230, 212);
             StudyHubTheme.DrawRoundedCard(e.Graphics, badgeRect, 8, badgeFill);
-
             using var pen = new Pen(iconType == "bookmark" ? StudyHubTheme.DeepSpaceSparkle : StudyHubTheme.MustardGreen, 1.5f);
             int cx = badgeRect.X + 18;
             int cy = badgeRect.Y + 18;
-
             if (iconType == "doc")
             {
                 e.Graphics.DrawRectangle(pen, cx - 6, cy - 8, 12, 16);
@@ -149,7 +139,6 @@ public static class UiHelpers
                 });
             }
         };
-
         card.Controls.Add(new Label
         {
             Text = title,
@@ -177,7 +166,6 @@ public static class UiHelpers
             AutoSize = true,
             Location = new Point(18, 70)
         });
-
         return card;
     }
 
@@ -189,7 +177,6 @@ public static class UiHelpers
             Margin = new Padding(0, 0, 0, 18)
         };
         bar.Paint += (_, e) => StudyHubTheme.DrawRoundedCard(e.Graphics, new Rectangle(0, 0, bar.Width, bar.Height), 16, StudyHubTheme.CardWhite);
-
         bar.Controls.Add(new Label
         {
             Text = title,
@@ -208,7 +195,6 @@ public static class UiHelpers
             AutoSize = true,
             Location = new Point(20, 38)
         });
-
         string badgeText = badgeOverride ?? $"{count} {(count == 1 ? "resource" : "resources")}";
         var countBadge = new Label
         {
@@ -217,12 +203,11 @@ public static class UiHelpers
             ForeColor = StudyHubTheme.TextDark,
             BackColor = badgeOverride != null ? Color.FromArgb(222, 230, 212) : StudyHubTheme.SoftFieldBg,
             AutoSize = true,
-            Padding = new Padding(10, 4, 10, 4),
-            Location = new Point(width - 134, 21)
+            Padding = new Padding(12, 5, 12, 5)
         };
+        countBadge.Location = new Point(Math.Max(20, width - countBadge.PreferredWidth - 20), 20);
         StudyHubTheme.ApplyRoundedRegion(countBadge, 10);
         bar.Controls.Add(countBadge);
-
         return bar;
     }
 
@@ -237,14 +222,12 @@ public static class UiHelpers
             AutoSize = true,
             Location = new Point(x, y)
         });
-
         var pill = new TransparentPanel
         {
             Location = new Point(x, y + 20),
             Size = new Size(width, height)
         };
         pill.Paint += (_, e) => StudyHubTheme.DrawRoundedCard(e.Graphics, new Rectangle(0, 0, width, height), 8, StudyHubTheme.SoftFieldBg);
-
         var tb = new TextBox
         {
             Location = new Point(12, multiline ? 8 : 10),
@@ -274,17 +257,14 @@ public static class UiHelpers
             MinimizeBox = false,
             BackColor = StudyHubTheme.CardWhite
         };
-
         var lbl = new Label { Text = label, AutoSize = true, Location = new Point(18, 16), Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = StudyHubTheme.TextDark };
         var tb = new TextBox { Text = defaultValue, Location = new Point(18, 44), Size = new Size(388, 28), Font = new Font("Segoe UI", 10f) };
         var ok = StudyHubTheme.CreateRoundedButton("Submit", StudyHubTheme.PhthaloGreen, Color.White, 8, new Font("Segoe UI", 9.5f, FontStyle.Bold));
         ok.Size = new Size(92, 34);
         ok.Location = new Point(314, 96);
         ok.DialogResult = DialogResult.OK;
-
         dlg.Controls.AddRange(new Control[] { lbl, tb, ok });
         dlg.AcceptButton = ok;
-
         return dlg.ShowDialog() == DialogResult.OK ? tb.Text : null;
     }
 }
