@@ -19,6 +19,7 @@ public sealed class StudentResourcesView : UserControl
     private readonly ResourceService _resourceService;
     private readonly CommentService _commentService;
     private readonly ModerationService _moderationService;
+    private int _lastRenderWidth = -1;
 
     public StudentResourcesView(
         Student student,
@@ -30,7 +31,7 @@ public sealed class StudentResourcesView : UserControl
     {
         _student = student;
         _activeTab = activeTab;
-        _searchKeyword = searchKeyword;
+        _searchKeyword = searchKeyword ?? string.Empty;
         _resourceService = resourceService;
         _commentService = commentService;
         _moderationService = moderationService;
@@ -40,12 +41,18 @@ public sealed class StudentResourcesView : UserControl
         BackColor = StudyHubTheme.CanvasBg;
         DoubleBuffered = true;
 
-        Resize += (_, _) => RenderView();
+        Resize += (_, _) =>
+        {
+            if (Math.Abs(ClientSize.Width - _lastRenderWidth) > 8)
+                RenderView();
+        };
+
         RenderView();
     }
 
     public void RenderView()
     {
+        _lastRenderWidth = ClientSize.Width;
         SuspendLayout();
         Controls.Clear();
 
@@ -90,50 +97,57 @@ public sealed class StudentResourcesView : UserControl
             ("MY UPLOAD RESOURCES", mine.Count.ToString(), "Shared with community", StudyHubTheme.MustardGreen, "upload"),
             contentWidth));
 
-        // 3. Filter based on active sidebar tab
-        List<Resource> shown;
+        // 3. Filter within the active tab first, then apply keyword search only to that tab's items
+        string keyword = _searchKeyword.Trim();
+        List<Resource> tabBaseList;
         string headerTitle;
         string headerSubtitle;
 
         switch (_activeTab)
         {
             case "Bookmarked Resources":
-                shown = bookmarked;
-                headerTitle = "Bookmarked Resources";
+                tabBaseList = bookmarked;
+                headerTitle = string.IsNullOrWhiteSpace(keyword)
+                    ? "Bookmarked Resources"
+                    : $"Bookmarked Matches for \"{keyword}\"";
                 headerSubtitle = "Study materials you saved for quick access";
                 break;
 
             case "Recently Viewed":
-                shown = _resourceService.GetRecentlyViewed(_student.GetUserId());
-                headerTitle = "Recently Viewed Resources";
+                tabBaseList = _resourceService.GetRecentlyViewed(_student.GetUserId());
+                headerTitle = string.IsNullOrWhiteSpace(keyword)
+                    ? "Recently Viewed Resources"
+                    : $"Recently Viewed Matches for \"{keyword}\"";
                 headerSubtitle = "Resources you recently opened";
                 break;
 
             case "Uploaded Resources":
-                shown = mine;
-                headerTitle = "My Uploaded Resources";
+                tabBaseList = mine;
+                headerTitle = string.IsNullOrWhiteSpace(keyword)
+                    ? "My Uploaded Resources"
+                    : $"My Uploads Matching \"{keyword}\"";
                 headerSubtitle = "Manage, edit, or delete educational resources you have uploaded";
                 break;
 
             default:
-                shown = string.IsNullOrWhiteSpace(_searchKeyword)
-                    ? allResources
-                    : _resourceService.SearchResources(_searchKeyword);
-                headerTitle = string.IsNullOrWhiteSpace(_searchKeyword)
+                tabBaseList = allResources;
+                headerTitle = string.IsNullOrWhiteSpace(keyword)
                     ? "Shared Learning Resources"
-                    : $"Search Results for \"{_searchKeyword}\"";
-                headerSubtitle = string.IsNullOrWhiteSpace(_searchKeyword)
-                    ? "Browse all uploaded PDF materials and external educational links"
-                    : (shown.Count > 0
-                        ? $"Found {shown.Count} matching {(shown.Count == 1 ? "resource" : "resources")} for \"{_searchKeyword}\""
-                        : $"No matching resources found for \"{_searchKeyword}\"");
+                    : $"Search Results for \"{keyword}\"";
+                headerSubtitle = "Browse all uploaded PDF materials and external educational links";
                 break;
         }
 
+        List<Resource> shown = string.IsNullOrWhiteSpace(keyword)
+            ? tabBaseList
+            : tabBaseList.Where(r =>
+                (!string.IsNullOrEmpty(r.Title) && r.Title.Contains(keyword, StringComparison.OrdinalIgnoreCase)) ||
+                (!string.IsNullOrEmpty(r.Subject) && r.Subject.Contains(keyword, StringComparison.OrdinalIgnoreCase)))
+              .ToList();
+
         stack.Controls.Add(UiHelpers.BuildSectionHeaderBar(headerTitle, headerSubtitle, shown.Count, contentWidth));
-        stack.Controls.Add(BuildCardsGrid(shown, bookmarked, contentWidth));
-        
-        if (_activeTab == "Browse & Search" && !string.IsNullOrWhiteSpace(_searchKeyword))
+
+        if (!string.IsNullOrWhiteSpace(keyword))
         {
             bool foundAny = shown.Count > 0;
             var statusBanner = new TransparentPanel
@@ -151,8 +165,8 @@ public sealed class StudentResourcesView : UserControl
             var statusText = new Label
             {
                 Text = foundAny
-                    ? $"✓ Target found: {shown.Count} {(shown.Count == 1 ? "resource matches" : "resources match")} \"{_searchKeyword}\"."
-                    : $"✕ Target not found: No resources match \"{_searchKeyword}\".",
+                    ? $"✓ Target found: {shown.Count} {(shown.Count == 1 ? "resource matches" : "resources match")} \"{keyword}\" in {_activeTab}."
+                    : $"✕ Target not found: No resources in {_activeTab} match \"{keyword}\".",
                 Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
                 ForeColor = foundAny ? StudyHubTheme.PhthaloGreen : StudyHubTheme.DangerBrick,
                 BackColor = Color.Transparent,
@@ -179,6 +193,7 @@ public sealed class StudentResourcesView : UserControl
             stack.Controls.Add(statusBanner);
         }
 
+        stack.Controls.Add(BuildCardsGrid(shown, bookmarked, contentWidth));
         ResumeLayout();
     }
 

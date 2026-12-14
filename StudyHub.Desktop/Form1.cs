@@ -39,6 +39,18 @@ public partial class Form1 : Form
         ShowWorkspace();
     }
 
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (keyData == Keys.Enter && _currentUser != null && ActiveControl is TextBox tb &&
+            tb.PlaceholderText.StartsWith("Search resources", StringComparison.OrdinalIgnoreCase))
+        {
+            _searchFilter = tb.Text.Trim();
+            LoadActiveView();
+            return true;
+        }
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
     private void ShowLoginScreen()
     {
         _currentUser = null;
@@ -50,6 +62,7 @@ public partial class Form1 : Form
             _activeNav = user.CanModerateContent() ? "Review Reported Contents" : "Browse & Search";
             ShowWorkspace();
         });
+        authView.Dock = DockStyle.Fill;
         Controls.Add(authView);
     }
 
@@ -103,6 +116,7 @@ public partial class Form1 : Form
             _ => throw new InvalidOperationException("Unsupported user role.")
         };
 
+        view.Dock = DockStyle.Fill;
         _contentHost.Controls.Add(view);
     }
 
@@ -176,8 +190,7 @@ public partial class Form1 : Form
             navPill.Click += (_, _) =>
             {
                 _activeNav = captured;
-                if (captured == "Browse & Search")
-                    _searchFilter = "";
+                _searchFilter = "";
                 ShowWorkspace();
             };
 
@@ -267,18 +280,24 @@ public partial class Form1 : Form
             void RunSearch()
             {
                 _searchFilter = searchBox.Text.Trim();
-                if (!isAdmin)
-                    _activeNav = "Browse & Search";
                 LoadActiveView();
             }
 
             searchBox.TextChanged += (_, _) => _searchFilter = searchBox.Text.Trim();
             searchBtn.Click += (_, _) => RunSearch();
+
+            searchBox.PreviewKeyDown += (_, e) =>
+            {
+                if (e.KeyCode == Keys.Enter)
+                    e.IsInputKey = true;
+            };
+
             searchBox.KeyDown += (_, e) =>
             {
                 if (e.KeyCode == Keys.Enter)
                 {
                     e.SuppressKeyPress = true;
+                    e.Handled = true;
                     RunSearch();
                 }
             };
