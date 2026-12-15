@@ -1,4 +1,7 @@
+using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using MySql.Data.MySqlClient;
 using StudyHub.Database;
 using StudyHub.Models;
@@ -41,18 +44,30 @@ public class ResourceService
 
     public List<Resource> SearchResources(string keyword)
     {
+        string trimmed = keyword?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(trimmed))
+            return BrowseResources();
+
+        string escaped = trimmed
+            .Replace(@"\", @"\\")
+            .Replace("%", @"\%")
+            .Replace("_", @"\_");
+
         using var conn = DbConnectionFactory.GetConnection();
-        string sql = "SELECT * FROM resources WHERE title LIKE @kw OR subject LIKE @kw ORDER BY date_uploaded DESC";
+        string sql = @"SELECT * FROM resources
+                       WHERE title LIKE @kw ESCAPE '\\'
+                          OR subject LIKE @kw ESCAPE '\\'
+                       ORDER BY date_uploaded DESC";
         using var cmd = new MySqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("@kw", $"%{keyword.Trim()}%");
+        cmd.Parameters.AddWithValue("@kw", $"%{escaped}%");
         return ReadResourceList(cmd);
     }
 
     public void UpdateResource(Resource resource)
     {
         using var conn = DbConnectionFactory.GetConnection();
-        string sql = @"UPDATE resources 
-                       SET title = @title, description = @desc, subject = @subj, 
+        string sql = @"UPDATE resources
+                       SET title = @title, description = @desc, subject = @subj,
                            author_name = @author, file_path_or_url = @path
                        WHERE resource_id = @id";
         using var cmd = new MySqlCommand(sql, conn);
@@ -72,7 +87,6 @@ public class ResourceService
         using var cmd = new MySqlCommand("DELETE FROM resources WHERE resource_id = @id", conn);
         cmd.Parameters.AddWithValue("@id", resourceId);
         bool deleted = cmd.ExecuteNonQuery() > 0;
-
         if (deleted && existing != null &&
             existing.ResourceType.Equals("PDF", StringComparison.OrdinalIgnoreCase) &&
             existing.FilePathOrUrl.StartsWith(SecurityHelper.GetManagedStorageDirectory(), StringComparison.OrdinalIgnoreCase) &&
@@ -81,7 +95,6 @@ public class ResourceService
             try { File.Delete(existing.FilePathOrUrl); }
             catch { /* ignore if file is open */ }
         }
-
         return deleted;
     }
 
@@ -92,7 +105,6 @@ public class ResourceService
         using var checkCmd = new MySqlCommand(checkSql, conn);
         checkCmd.Parameters.AddWithValue("@sid", studentId);
         checkCmd.Parameters.AddWithValue("@rid", resourceId);
-
         if (Convert.ToInt32(checkCmd.ExecuteScalar()) > 0)
         {
             using var delCmd = new MySqlCommand("DELETE FROM bookmarks WHERE student_id = @sid AND resource_id = @rid", conn);
@@ -101,7 +113,6 @@ public class ResourceService
             delCmd.ExecuteNonQuery();
             return false;
         }
-
         using var insCmd = new MySqlCommand("INSERT INTO bookmarks (student_id, resource_id) VALUES (@sid, @rid)", conn);
         insCmd.Parameters.AddWithValue("@sid", studentId);
         insCmd.Parameters.AddWithValue("@rid", resourceId);

@@ -38,6 +38,18 @@ public partial class Form1 : Form
         ShowWorkspace();
     }
 
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (keyData == Keys.Enter && _currentUser != null && ActiveControl is TextBox tb &&
+            tb.PlaceholderText.StartsWith("Search resources", StringComparison.OrdinalIgnoreCase))
+        {
+            _searchFilter = tb.Text.Trim();
+            LoadActiveView();
+            return true;
+        }
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
     private void ShowLoginScreen()
     {
         _currentUser = null;
@@ -49,6 +61,7 @@ public partial class Form1 : Form
             _activeNav = user.CanModerateContent() ? "Review Reported Contents" : "Browse & Search";
             ShowWorkspace();
         });
+        authView.Dock = DockStyle.Fill;
         Controls.Add(authView);
     }
 
@@ -71,7 +84,7 @@ public partial class Form1 : Form
             Margin = new Padding(0),
             Padding = new Padding(0)
         };
-        shell.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 270f));
+        shell.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 296f));
         shell.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         Controls.Add(shell);
 
@@ -102,6 +115,7 @@ public partial class Form1 : Form
             _ => throw new InvalidOperationException("Unsupported user role.")
         };
 
+        view.Dock = DockStyle.Fill;
         _contentHost.Controls.Add(view);
     }
 
@@ -143,24 +157,47 @@ public partial class Form1 : Form
         {
             bool isSelected = _activeNav == item;
             string captured = item;
+<<<<<<< HEAD
             var navPill = new TransparentPanel { Location = new Point(18, y), Size = new Size(234, 48), Cursor = Cursors.Hand };
+=======
+            int pillWidth = Math.Max(246, side.Width - 32);
+
+            var navPill = new TransparentPanel
+            {
+                Location = new Point(16, y),
+                Size = new Size(pillWidth, 48),
+                Cursor = Cursors.Hand
+            };
+
+>>>>>>> 2f32a539d6a1f9054e7c45d6d4837aa78a77a8af
             navPill.Paint += (_, e) =>
             {
                 if (isSelected)
-                    StudyHubTheme.DrawRoundedCard(e.Graphics, new Rectangle(0, 0, navPill.Width, navPill.Height), 14, StudyHubTheme.DeepSpaceSparkle);
+                    StudyHubTheme.DrawRoundedCard(
+                        e.Graphics,
+                        new Rectangle(0, 0, navPill.Width, navPill.Height),
+                        14,
+                        StudyHubTheme.DeepSpaceSparkle);
 
+<<<<<<< HEAD
                 StudyHubTheme.DrawNavIcon(e.Graphics, captured, new Rectangle(16, 14, 20, 20), Color.White);
+=======
+                StudyHubTheme.DrawNavIcon(e.Graphics, captured, new Rectangle(14, 14, 20, 20), Color.White);
+
+>>>>>>> 2f32a539d6a1f9054e7c45d6d4837aa78a77a8af
                 TextRenderer.DrawText(
                     e.Graphics,
                     captured,
-                    new Font("Georgia", 11f),
-                    new Rectangle(46, 0, navPill.Width - 52, navPill.Height),
+                    new Font("Georgia", 9.5f),
+                    new Rectangle(40, 0, navPill.Width - 46, navPill.Height),
                     Color.White,
-                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
             };
+
             navPill.Click += (_, _) =>
             {
                 _activeNav = captured;
+                _searchFilter = "";
                 ShowWorkspace();
             };
             side.Controls.Add(navPill);
@@ -174,9 +211,15 @@ public partial class Form1 : Form
             Anchor = AnchorStyles.Bottom | AnchorStyles.Left,
             Cursor = Cursors.Hand
         };
+
         logoutPanel.Paint += (_, e) =>
         {
-            StudyHubTheme.DrawRoundedCard(e.Graphics, new Rectangle(0, 0, logoutPanel.Width, logoutPanel.Height), 14, StudyHubTheme.DeepSpaceSparkle);
+            StudyHubTheme.DrawRoundedCard(
+                e.Graphics,
+                new Rectangle(0, 0, logoutPanel.Width, logoutPanel.Height),
+                14,
+                StudyHubTheme.DeepSpaceSparkle);
+
             TextRenderer.DrawText(
                 e.Graphics,
                 "Log out",
@@ -185,6 +228,7 @@ public partial class Form1 : Form
                 Color.White,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         };
+
         logoutPanel.Click += (_, _) => ShowLoginScreen();
         side.Controls.Add(logoutPanel);
 
@@ -206,7 +250,11 @@ public partial class Form1 : Form
             var searchPill = new TransparentPanel { Location = new Point(36, 18), Size = new Size(340, 40) };
             searchPill.Paint += (_, e) =>
             {
-                StudyHubTheme.DrawRoundedCard(e.Graphics, new Rectangle(0, 0, searchPill.Width, searchPill.Height), 12, StudyHubTheme.SearchPillBg);
+                StudyHubTheme.DrawRoundedCard(
+                    e.Graphics,
+                    new Rectangle(0, 0, searchPill.Width, searchPill.Height),
+                    12,
+                    StudyHubTheme.SearchPillBg);
             };
 
             var searchBtn = new TransparentPanel
@@ -238,18 +286,24 @@ public partial class Form1 : Form
             void RunSearch()
             {
                 _searchFilter = searchBox.Text.Trim();
-                if (!isAdmin)
-                    _activeNav = "Browse & Search";
                 LoadActiveView();
             }
 
             searchBox.TextChanged += (_, _) => _searchFilter = searchBox.Text.Trim();
             searchBtn.Click += (_, _) => RunSearch();
+
+            searchBox.PreviewKeyDown += (_, e) =>
+            {
+                if (e.KeyCode == Keys.Enter)
+                    e.IsInputKey = true;
+            };
+
             searchBox.KeyDown += (_, e) =>
             {
                 if (e.KeyCode == Keys.Enter)
                 {
                     e.SuppressKeyPress = true;
+                    e.Handled = true;
                     RunSearch();
                 }
             };
