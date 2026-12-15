@@ -14,7 +14,6 @@ public partial class Form1 : Form
     private readonly ResourceService _resourceService = new();
     private readonly CommentService _commentService = new();
     private readonly ModerationService _moderationService;
-
     private User? _currentUser;
     private string _activeNav = "Browse & Search";
     private string _searchFilter = "";
@@ -23,7 +22,6 @@ public partial class Form1 : Form
     public Form1()
     {
         _moderationService = new ModerationService(_resourceService, _commentService);
-
         Text = "StudyHub — A Learning Community Platform";
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(1080, 720);
@@ -31,7 +29,6 @@ public partial class Form1 : Form
         Font = new Font("Segoe UI", 10);
         BackColor = StudyHubTheme.CanvasBg;
         DoubleBuffered = true;
-
         ShowLoginScreen();
     }
 
@@ -45,7 +42,6 @@ public partial class Form1 : Form
     {
         _currentUser = null;
         Controls.Clear();
-
         var authView = new AuthView(_authService, user =>
         {
             _currentUser = user;
@@ -96,14 +92,13 @@ public partial class Form1 : Form
     private void LoadActiveView()
     {
         if (_contentHost == null || _currentUser == null) return;
-
         _contentHost.Controls.Clear();
 
-        UserControl view = _currentUser switch
+        UserControl view = (_currentUser, _activeNav) switch
         {
-            Administrator admin => new AdminModerationView(admin, _activeNav, _searchFilter, _resourceService, _commentService, _moderationService),
-            Student student when _activeNav == "My Profile" => new StudentProfileView(student, _authService),
-            Student student => new StudentResourcesView(student, _activeNav, _searchFilter, _resourceService, _commentService, _moderationService),
+            (_, "My Profile") => new StudentProfileView(_currentUser, _authService),
+            (Administrator admin, _) => new AdminModerationView(admin, _activeNav, _searchFilter, _resourceService, _commentService, _moderationService),
+            (Student student, _) => new StudentResourcesView(student, _activeNav, _searchFilter, _resourceService, _commentService, _moderationService),
             _ => throw new InvalidOperationException("Unsupported user role.")
         };
 
@@ -140,7 +135,7 @@ public partial class Form1 : Form
         side.Controls.AddRange(new Control[] { logoBox, titleLbl, menuHeading });
 
         string[] navItems = isAdmin
-            ? new[] { "Review Reported Contents", "All Shared Resources" }
+            ? new[] { "Review Reported Contents", "All Shared Resources", "My Profile" }
             : new[] { "Browse & Search", "Bookmarked Resources", "Recently Viewed", "Uploaded Resources", "My Profile" };
 
         int y = 162;
@@ -148,7 +143,6 @@ public partial class Form1 : Form
         {
             bool isSelected = _activeNav == item;
             string captured = item;
-
             var navPill = new TransparentPanel { Location = new Point(18, y), Size = new Size(234, 48), Cursor = Cursors.Hand };
             navPill.Paint += (_, e) =>
             {
@@ -156,7 +150,6 @@ public partial class Form1 : Form
                     StudyHubTheme.DrawRoundedCard(e.Graphics, new Rectangle(0, 0, navPill.Width, navPill.Height), 14, StudyHubTheme.DeepSpaceSparkle);
 
                 StudyHubTheme.DrawNavIcon(e.Graphics, captured, new Rectangle(16, 14, 20, 20), Color.White);
-
                 TextRenderer.DrawText(
                     e.Graphics,
                     captured,
@@ -170,7 +163,6 @@ public partial class Form1 : Form
                 _activeNav = captured;
                 ShowWorkspace();
             };
-
             side.Controls.Add(navPill);
             y += 62;
         }

@@ -27,6 +27,23 @@ public abstract class User
             _fullName = fullName.Trim();
     }
 
+    protected void SetPasswordHash(string passwordHash)
+    {
+        if (!string.IsNullOrWhiteSpace(passwordHash))
+            _passwordHash = passwordHash;
+    }
+
+    public void UpdateUsername(string newUsername)
+    {
+        if (!string.IsNullOrWhiteSpace(newUsername))
+            SetFullName(newUsername.Trim());
+    }
+
+    public void UpdatePasswordHash(string newPasswordHash)
+    {
+        SetPasswordHash(newPasswordHash);
+    }
+
     public bool VerifyPassword(string inputPassword) =>
         SecurityHelper.VerifyPassword(inputPassword, _passwordHash, out _);
 

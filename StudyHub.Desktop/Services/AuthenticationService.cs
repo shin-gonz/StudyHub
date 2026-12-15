@@ -9,14 +9,12 @@ public class AuthenticationService
     public Student? RegisterStudent(string fullName, string email, string password, string course, string yearLevel)
     {
         using var conn = DbConnectionFactory.GetConnection();
-
         using var checkCmd = new MySqlCommand("SELECT COUNT(*) FROM users WHERE email = @email", conn);
         checkCmd.Parameters.AddWithValue("@email", email.Trim().ToLowerInvariant());
         if (Convert.ToInt32(checkCmd.ExecuteScalar()) > 0)
             return null;
 
         string hashedPassword = SecurityHelper.HashPassword(password);
-
         string insertSql = @"INSERT INTO users (full_name, email, password, role, course, year_level)
                              VALUES (@name, @email, @pass, 'Student', @course, @year);
                              SELECT LAST_INSERT_ID();";
@@ -48,7 +46,6 @@ public class AuthenticationService
         using (var reader = cmd.ExecuteReader())
         {
             if (!reader.Read()) return null;
-
             id = reader.GetInt32("user_id");
             name = reader.GetString("full_name");
             storedHash = reader.GetString("password");
@@ -88,5 +85,53 @@ public class AuthenticationService
         cmd.Parameters.AddWithValue("@year", student.YearLevel);
         cmd.Parameters.AddWithValue("@id", student.GetUserId());
         cmd.ExecuteNonQuery();
+    }
+
+    public void UpdateUsername(User user, string newUsername)
+    {
+        string cleanName = newUsername.Trim();
+        using var conn = DbConnectionFactory.GetConnection();
+        string sql = "UPDATE users SET full_name = @name WHERE user_id = @id";
+        using var cmd = new MySqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("@name", cleanName);
+        cmd.Parameters.AddWithValue("@id", user.GetUserId());
+        cmd.ExecuteNonQuery();
+
+        user.UpdateUsername(cleanName);
+    }
+
+    public bool ChangePassword(User user, string currentPassword, string newPassword, out string errorMessage)
+    {
+        errorMessage = "";
+
+        if (string.IsNullOrWhiteSpace(currentPassword))
+        {
+            errorMessage = "Please enter your current password.";
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(newPassword) || newPassword.Length < 6)
+        {
+            errorMessage = "New password must be at least 6 characters long.";
+            return false;
+        }
+
+        if (!user.VerifyPassword(currentPassword))
+        {
+            errorMessage = "Current password is incorrect.";
+            return false;
+        }
+
+        string newHash = SecurityHelper.HashPassword(newPassword);
+
+        using var conn = DbConnectionFactory.GetConnection();
+        string sql = "UPDATE users SET password = @pass WHERE user_id = @id";
+        using var cmd = new MySqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("@pass", newHash);
+        cmd.Parameters.AddWithValue("@id", user.GetUserId());
+        cmd.ExecuteNonQuery();
+
+        user.UpdatePasswordHash(newHash);
+        return true;
     }
 }
