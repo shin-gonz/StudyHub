@@ -229,10 +229,24 @@ public sealed class AdminModerationView : UserControl
             removeBtn.Location = new Point(contentWidth - 142, 61);
             removeBtn.Click += (_, _) =>
             {
-                if (MessageBox.Show($"Permanently remove this reported {report.TargetType.ToLower()}?", "Confirm Moderation", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                bool isResourceReport = report.TargetType == "Resource";
+                string dialogTitle = isResourceReport ? "Remove Reported Resource" : "Remove Reported Comment";
+                string question = isResourceReport
+                    ? $"Delete \"{report.TargetSummary}\" from StudyHub and close this report?"
+                    : $"Delete this flagged comment (\"{report.TargetSummary}\") and close this report?";
+
+                bool confirmed = ConfirmModal.ConfirmWithDim(
+                    FindForm(),
+                    dialogTitle,
+                    question,
+                    confirmText: removeText,
+                    headerColor: StudyHubTheme.DangerBrick,
+                    confirmButtonColor: StudyHubTheme.DangerBrick);
+
+                if (!confirmed)
                     return;
 
-                if (report.TargetType == "Resource")
+                if (isResourceReport)
                     _moderationService.RemoveReportedResource(report.ReportId);
                 else
                     _moderationService.RemoveReportedComment(report.ReportId);

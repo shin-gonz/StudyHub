@@ -65,7 +65,6 @@ public sealed class ResourceDetailsModal : Form
         bool isOwner = _student != null && _resource.IsOwnedBy(_student.GetUserId());
         bool isPdf = _resource.ResourceType.Equals("PDF", StringComparison.OrdinalIgnoreCase);
 
-        // Header
         var header = new Panel { Dock = DockStyle.Top, Height = 58, BackColor = StudyHubTheme.DeepSpaceSparkle };
         var typeTag = new Label
         {
@@ -92,7 +91,6 @@ public sealed class ResourceDetailsModal : Form
         header.Controls.AddRange(new Control[] { typeTag, titleLbl });
         Controls.Add(header);
 
-        // Footer
         var footer = new Panel { Dock = DockStyle.Bottom, Height = 58, BackColor = StudyHubTheme.CardWhite };
         if (_student != null)
         {
@@ -123,7 +121,6 @@ public sealed class ResourceDetailsModal : Form
         footer.Controls.Add(closeBtn);
         Controls.Add(footer);
 
-        // Body
         var body = new Panel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(24, 14, 24, 14), BackColor = StudyHubTheme.CardWhite };
         Controls.Add(body);
         body.BringToFront();
@@ -152,7 +149,15 @@ public sealed class ResourceDetailsModal : Form
             adminRemoveBtn.Location = new Point(Width - 174, 16);
             adminRemoveBtn.Click += (_, _) =>
             {
-                if (MessageBox.Show("Remove this resource from the platform?", "Admin Moderation", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+                bool confirmed = ConfirmModal.ConfirmWithDim(
+                    this,
+                    "Remove Resource",
+                    $"Remove \"{_resource.Title}\" from the platform?",
+                    confirmText: "Remove Resource",
+                    headerColor: StudyHubTheme.DangerBrick,
+                    confirmButtonColor: StudyHubTheme.DangerBrick);
+
+                if (confirmed)
                 {
                     _resourceService.DeleteResource(_resource.ResourceId);
                     Close();
@@ -167,7 +172,15 @@ public sealed class ResourceDetailsModal : Form
             delBtn.Location = new Point(Width - 150, 18);
             delBtn.Click += (_, _) =>
             {
-                if (MessageBox.Show("Delete your uploaded resource?", "Confirm Delete", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+                bool confirmed = ConfirmModal.ConfirmWithDim(
+                    this,
+                    "Delete Uploaded Resource",
+                    $"Delete \"{_resource.Title}\" from your uploads?",
+                    confirmText: "Delete Resource",
+                    headerColor: StudyHubTheme.DangerBrick,
+                    confirmButtonColor: StudyHubTheme.DangerBrick);
+
+                if (confirmed)
                 {
                     _resourceService.DeleteResource(_resource.ResourceId);
                     Close();
@@ -194,7 +207,6 @@ public sealed class ResourceDetailsModal : Form
             body.Controls.Add(reportBtn);
         }
 
-        // Description + File Bar
         var descCard = new TransparentPanel { Location = new Point(24, 66), Size = new Size(Width - 52, 168) };
         descCard.Paint += (_, e) => StudyHubTheme.DrawRoundedCard(e.Graphics, new Rectangle(0, 0, descCard.Width, descCard.Height), 12, StudyHubTheme.CardWhite, StudyHubTheme.BorderSubtle);
 
@@ -265,7 +277,6 @@ public sealed class ResourceDetailsModal : Form
         descCard.Controls.Add(fileBar);
         body.Controls.Add(descCard);
 
-        // Comments Section
         var comments = _commentService.GetCommentsByResource(_resource.ResourceId);
         int y = 250;
 
