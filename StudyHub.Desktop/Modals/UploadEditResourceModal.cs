@@ -26,7 +26,6 @@ public sealed class UploadEditResourceModal : Form
         _selectedType = existingResource?.ResourceType ?? "PDF";
 
         bool isEdit = existingResource != null;
-
         Text = isEdit ? "Edit Uploaded Resource" : "Upload Study Resource";
         Size = new Size(640, 560);
         FormBorderStyle = FormBorderStyle.None;
@@ -122,14 +121,12 @@ public sealed class UploadEditResourceModal : Form
                         chosenFileLbl.Text = Path.GetFileName(ofd.FileName);
                     }
                 };
-
                 pickerBar.Controls.AddRange(new Control[] { chooseBtn, chosenFileLbl });
                 dynamicSlot.Controls.Add(pickerBar);
 
                 string noteText = isEdit && existingResource!.ResourceType == "PDF"
                     ? $"Current file: {Path.GetFileName(existingResource.FilePathOrUrl)}"
                     : "Only PDF documents (.pdf) are supported.";
-
                 dynamicSlot.Controls.Add(new Label
                 {
                     Text = noteText,
@@ -159,7 +156,6 @@ public sealed class UploadEditResourceModal : Form
 
         pdfRadio.Paint += (_, e) => DrawRadioOption(e.Graphics, "PDF File (.pdf)", _selectedType == "PDF");
         pdfRadio.Click += (_, _) => { if (!isEdit) { _selectedType = "PDF"; RefreshTypeControls(); } };
-
         linkRadio.Paint += (_, e) => DrawRadioOption(e.Graphics, "External Learning Link", _selectedType == "Link");
         linkRadio.Click += (_, _) => { if (!isEdit) { _selectedType = "Link"; RefreshTypeControls(); } };
 
@@ -231,6 +227,20 @@ public sealed class UploadEditResourceModal : Form
                 }
                 finalLocation = url.Trim();
             }
+
+            bool isEdit = _existingResource != null;
+            bool confirmed = ConfirmModal.ConfirmWithDim(
+                this,
+                isEdit ? "Save Resource Changes" : "Publish Study Resource",
+                isEdit
+                    ? $"Save changes to \"{title.Trim()}\"?"
+                    : $"Publish \"{title.Trim()}\" to the StudyHub community?",
+                confirmText: isEdit ? "Save Changes" : "Publish",
+                headerColor: StudyHubTheme.DeepSpaceSparkle,
+                confirmButtonColor: StudyHubTheme.PhthaloGreen);
+
+            if (!confirmed)
+                return;
 
             if (_existingResource != null)
             {

@@ -38,7 +38,6 @@ public sealed class AdminModerationView : UserControl
         AutoScroll = true;
         BackColor = StudyHubTheme.CanvasBg;
         DoubleBuffered = true;
-
         Resize += (_, _) => RenderView();
         RenderView();
     }
@@ -219,6 +218,16 @@ public sealed class AdminModerationView : UserControl
             dismissBtn.Location = new Point(contentWidth - 266, 61);
             dismissBtn.Click += (_, _) =>
             {
+                bool confirmed = ConfirmModal.ConfirmWithDim(
+                    FindForm(),
+                    "Dismiss Report",
+                    $"Dismiss the report for \"{report.TargetSummary}\" without removing the content?",
+                    confirmText: "Dismiss Report",
+                    headerColor: StudyHubTheme.DeepSpaceSparkle,
+                    confirmButtonColor: StudyHubTheme.MustardGreen);
+                if (!confirmed)
+                    return;
+
                 _moderationService.DismissReport(report.ReportId);
                 RenderView();
             };
@@ -242,7 +251,6 @@ public sealed class AdminModerationView : UserControl
                     confirmText: removeText,
                     headerColor: StudyHubTheme.DangerBrick,
                     confirmButtonColor: StudyHubTheme.DangerBrick);
-
                 if (!confirmed)
                     return;
 
@@ -250,7 +258,6 @@ public sealed class AdminModerationView : UserControl
                     _moderationService.RemoveReportedResource(report.ReportId);
                 else
                     _moderationService.RemoveReportedComment(report.ReportId);
-
                 RenderView();
             };
 
@@ -294,7 +301,6 @@ public sealed class AdminModerationView : UserControl
         int colWidth = (contentWidth - cardGap) / 2;
         int rowHeight = 204;
         int totalRows = (resources.Count + 1) / 2;
-
         var grid = new Panel { Size = new Size(contentWidth, totalRows * (rowHeight + 16)), BackColor = Color.Transparent };
 
         for (int i = 0; i < resources.Count; i++)
@@ -312,7 +318,6 @@ public sealed class AdminModerationView : UserControl
             card.Paint += (_, e) => StudyHubTheme.DrawRoundedCard(e.Graphics, new Rectangle(0, 0, card.Width, card.Height), 16, StudyHubTheme.CardWhite);
 
             bool isPdf = res.ResourceType.Equals("PDF", StringComparison.OrdinalIgnoreCase);
-
             var typePill = new Label
             {
                 Text = isPdf ? "PDF" : "Link",
@@ -335,7 +340,6 @@ public sealed class AdminModerationView : UserControl
                 Size = new Size(cardWidth - 110, 20),
                 Location = new Point(92, 17)
             };
-
             var titleLbl = new Label
             {
                 Text = res.Title,
@@ -345,7 +349,6 @@ public sealed class AdminModerationView : UserControl
                 Size = new Size(cardWidth - 36, 46),
                 Location = new Point(18, 46)
             };
-
             var descLbl = new Label
             {
                 Text = res.Description,
@@ -355,7 +358,6 @@ public sealed class AdminModerationView : UserControl
                 Size = new Size(cardWidth - 36, 36),
                 Location = new Point(18, 94)
             };
-
             var authorLbl = new Label
             {
                 Text = $"By {res.AuthorName}\nShared on {res.DateUploaded:MMM dd, yyyy}",

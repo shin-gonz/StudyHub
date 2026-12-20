@@ -9,6 +9,8 @@ namespace StudyHub.Services;
 
 public class LibreOfficePdfViewerService
 {
+    public bool IsLibreOfficeAvailable() => !string.IsNullOrWhiteSpace(FindLibreOfficeExecutable());
+
     public string? FindLibreOfficeExecutable()
     {
         string[] candidates =
@@ -50,8 +52,7 @@ public class LibreOfficePdfViewerService
 
         string? soffice = FindLibreOfficeExecutable();
         if (string.IsNullOrWhiteSpace(soffice))
-            throw new InvalidOperationException(
-                "LibreOffice was not found on this PC.\n\nPlease install LibreOffice (C:\\Program Files\\LibreOffice\\program\\soffice.exe) to render PDF files inside StudyHub.");
+            throw new InvalidOperationException("LibreOffice is not installed on this computer.");
 
         string sessionDir = Path.Combine(Path.GetTempPath(), "StudyHubPdfPreview", Guid.NewGuid().ToString("N"));
         string userProfileDir = Path.Combine(sessionDir, "lo_profile");
@@ -89,7 +90,7 @@ public class LibreOfficePdfViewerService
         return (images, sessionDir);
     }
 
-    public void OpenInLibreOfficeWindow(string pdfPath)
+    public void OpenInLibreOfficeOrDefault(string pdfPath)
     {
         if (!File.Exists(pdfPath))
             throw new FileNotFoundException("The PDF file could not be found.", pdfPath);
@@ -105,6 +106,14 @@ public class LibreOfficePdfViewerService
             });
             return;
         }
+
+        OpenWithDefaultViewer(pdfPath);
+    }
+
+    public void OpenWithDefaultViewer(string pdfPath)
+    {
+        if (!File.Exists(pdfPath))
+            throw new FileNotFoundException("The PDF file could not be found.", pdfPath);
 
         Process.Start(new ProcessStartInfo
         {

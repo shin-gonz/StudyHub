@@ -87,7 +87,6 @@ public sealed class ResourceDetailsModal : Form
             Size = new Size(Width - typeTag.Right - 36, 26),
             Location = new Point(typeTag.Right + 12, 16)
         };
-
         header.Controls.AddRange(new Control[] { typeTag, titleLbl });
         Controls.Add(header);
 
@@ -96,7 +95,6 @@ public sealed class ResourceDetailsModal : Form
         {
             bool isBookmarked = _resourceService.GetBookmarkedResources(_student.GetUserId())
                 .Any(b => b.ResourceId == _resource.ResourceId);
-
             var bmBtn = StudyHubTheme.CreateRoundedButton(
                 isBookmarked ? "Bookmarked ✓" : "☆ Bookmark Resource",
                 isBookmarked ? StudyHubTheme.MustardGreen : Color.White,
@@ -156,7 +154,6 @@ public sealed class ResourceDetailsModal : Form
                     confirmText: "Remove Resource",
                     headerColor: StudyHubTheme.DangerBrick,
                     confirmButtonColor: StudyHubTheme.DangerBrick);
-
                 if (confirmed)
                 {
                     _resourceService.DeleteResource(_resource.ResourceId);
@@ -179,7 +176,6 @@ public sealed class ResourceDetailsModal : Form
                     confirmText: "Delete Resource",
                     headerColor: StudyHubTheme.DangerBrick,
                     confirmButtonColor: StudyHubTheme.DangerBrick);
-
                 if (confirmed)
                 {
                     _resourceService.DeleteResource(_resource.ResourceId);
@@ -209,7 +205,6 @@ public sealed class ResourceDetailsModal : Form
 
         var descCard = new TransparentPanel { Location = new Point(24, 66), Size = new Size(Width - 52, 168) };
         descCard.Paint += (_, e) => StudyHubTheme.DrawRoundedCard(e.Graphics, new Rectangle(0, 0, descCard.Width, descCard.Height), 12, StudyHubTheme.CardWhite, StudyHubTheme.BorderSubtle);
-
         descCard.Controls.Add(new Label
         {
             Text = "RESOURCE DESCRIPTION",
@@ -229,7 +224,6 @@ public sealed class ResourceDetailsModal : Form
 
         var fileBar = new TransparentPanel { Location = new Point(16, 94), Size = new Size(descCard.Width - 32, 56) };
         fileBar.Paint += (_, e) => StudyHubTheme.DrawRoundedCard(e.Graphics, new Rectangle(0, 0, fileBar.Width, fileBar.Height), 10, Color.White, StudyHubTheme.BorderSubtle);
-
         fileBar.Controls.Add(new Label
         {
             Text = isPdf ? "LOCAL DESKTOP PDF DOCUMENT" : "EXTERNAL LEARNING RESOURCE URL",
@@ -279,7 +273,6 @@ public sealed class ResourceDetailsModal : Form
 
         var comments = _commentService.GetCommentsByResource(_resource.ResourceId);
         int y = 250;
-
         body.Controls.Add(new Label
         {
             Text = $"Resource Discussion ({comments.Count})",
@@ -294,7 +287,6 @@ public sealed class ResourceDetailsModal : Form
         {
             var inputPill = new TransparentPanel { Location = new Point(24, y), Size = new Size(Width - 144, 38) };
             inputPill.Paint += (_, e) => StudyHubTheme.DrawRoundedCard(e.Graphics, new Rectangle(0, 0, inputPill.Width, 38), 8, StudyHubTheme.SoftFieldBg);
-
             var commentInput = new TextBox
             {
                 Location = new Point(12, 10),
@@ -316,7 +308,6 @@ public sealed class ResourceDetailsModal : Form
                 _commentService.AddComment(_resource.ResourceId, _student.GetUserId(), commentInput.Text.Trim());
                 RenderModal();
             };
-
             body.Controls.AddRange(new Control[] { inputPill, postBtn });
             y += 50;
         }
@@ -325,7 +316,6 @@ public sealed class ResourceDetailsModal : Form
         {
             var cCard = new TransparentPanel { Location = new Point(24, y), Size = new Size(Width - 52, 68) };
             cCard.Paint += (_, e) => StudyHubTheme.DrawRoundedCard(e.Graphics, new Rectangle(0, 0, cCard.Width, cCard.Height), 10, StudyHubTheme.SoftFieldBg, StudyHubTheme.BorderSubtle);
-
             cCard.Controls.Add(new Label
             {
                 Text = $"{c.StudentName}  •  {c.DatePosted:MMM dd, yyyy}",
@@ -354,7 +344,20 @@ public sealed class ResourceDetailsModal : Form
                     Cursor = Cursors.Hand,
                     Location = new Point(cCard.Width - 68, 10)
                 };
-                removeCLbl.Click += (_, _) => { _commentService.DeleteComment(c.CommentId); RenderModal(); };
+                removeCLbl.Click += (_, _) =>
+                {
+                    bool confirmed = ConfirmModal.ConfirmWithDim(
+                        this,
+                        "Remove Comment",
+                        $"Remove this comment by {c.StudentName}?",
+                        confirmText: "Remove Comment",
+                        headerColor: StudyHubTheme.DangerBrick,
+                        confirmButtonColor: StudyHubTheme.DangerBrick);
+                    if (!confirmed) return;
+
+                    _commentService.DeleteComment(c.CommentId);
+                    RenderModal();
+                };
                 cCard.Controls.Add(removeCLbl);
             }
             else if (_student != null && c.StudentId == _student.GetUserId())
@@ -371,11 +374,19 @@ public sealed class ResourceDetailsModal : Form
                 editCLbl.Click += (_, _) =>
                 {
                     string? updated = UiHelpers.PromptSingleInput("Edit Comment", "Update your comment:", c.Content);
-                    if (!string.IsNullOrWhiteSpace(updated))
-                    {
-                        _commentService.EditComment(c.CommentId, _student.GetUserId(), updated.Trim());
-                        RenderModal();
-                    }
+                    if (string.IsNullOrWhiteSpace(updated)) return;
+
+                    bool confirmed = ConfirmModal.ConfirmWithDim(
+                        this,
+                        "Save Comment Edit",
+                        "Update this comment with your new text?",
+                        confirmText: "Save Changes",
+                        headerColor: StudyHubTheme.DeepSpaceSparkle,
+                        confirmButtonColor: StudyHubTheme.PhthaloGreen);
+                    if (!confirmed) return;
+
+                    _commentService.EditComment(c.CommentId, _student.GetUserId(), updated.Trim());
+                    RenderModal();
                 };
 
                 var delCLbl = new Label
@@ -387,8 +398,20 @@ public sealed class ResourceDetailsModal : Form
                     Cursor = Cursors.Hand,
                     Location = new Point(cCard.Width - 52, 10)
                 };
-                delCLbl.Click += (_, _) => { _commentService.DeleteComment(c.CommentId, _student.GetUserId()); RenderModal(); };
+                delCLbl.Click += (_, _) =>
+                {
+                    bool confirmed = ConfirmModal.ConfirmWithDim(
+                        this,
+                        "Delete Comment",
+                        "Are you sure you want to delete your comment?",
+                        confirmText: "Delete Comment",
+                        headerColor: StudyHubTheme.DangerBrick,
+                        confirmButtonColor: StudyHubTheme.DangerBrick);
+                    if (!confirmed) return;
 
+                    _commentService.DeleteComment(c.CommentId, _student.GetUserId());
+                    RenderModal();
+                };
                 cCard.Controls.AddRange(new Control[] { editCLbl, delCLbl });
             }
             else if (_student != null)
@@ -418,6 +441,15 @@ public sealed class ResourceDetailsModal : Form
         if (_student == null) return;
         string? reason = UiHelpers.PromptSingleInput($"Report {targetType}", "Please state why this content should be reviewed:", "");
         if (string.IsNullOrWhiteSpace(reason)) return;
+
+        bool confirmed = ConfirmModal.ConfirmWithDim(
+            this,
+            $"Submit {targetType} Report",
+            $"Send this {targetType.ToLowerInvariant()} report to the administrator queue?",
+            confirmText: "Submit Report",
+            headerColor: StudyHubTheme.DangerBrick,
+            confirmButtonColor: StudyHubTheme.DangerBrick);
+        if (!confirmed) return;
 
         _moderationService.SubmitReport(_student.GetUserId(), targetId, targetType, reason, targetSummary);
         MessageBox.Show("Thank you. Your report has been submitted to the administrator queue.", "Report Submitted", MessageBoxButtons.OK, MessageBoxIcon.Information);
