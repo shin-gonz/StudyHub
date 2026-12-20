@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
+using StudyHub.Desktop.Modals;
 using StudyHub.Desktop.Theme;
 using StudyHub.Models;
 using StudyHub.Services;
@@ -17,6 +18,7 @@ public sealed class StudentProfileView : UserControl
     {
         _user = user;
         _authService = authService;
+
         Dock = DockStyle.Fill;
         AutoScroll = true;
         BackColor = StudyHubTheme.CanvasBg;
@@ -32,6 +34,7 @@ public sealed class StudentProfileView : UserControl
 
         int scrollbarBuffer = SystemInformation.VerticalScrollBarWidth + 4;
         int contentWidth = Math.Max(680, ClientSize.Width - 72 - scrollbarBuffer);
+
         bool isStudent = _user is Student;
         int cardHeight = isStudent ? 630 : 550;
 
@@ -62,7 +65,6 @@ public sealed class StudentProfileView : UserControl
         };
 
         string roleLabel = _user.CanModerateContent() ? "Administrator" : "Student";
-
         var heading = new Label
         {
             Text = $"{roleLabel} Profile Management",
@@ -72,7 +74,6 @@ public sealed class StudentProfileView : UserControl
             AutoSize = true,
             Location = new Point(114, 34)
         };
-
         var subEmail = new Label
         {
             Text = $"{_user.GetEmail()} • Role: {roleLabel}",
@@ -91,7 +92,6 @@ public sealed class StudentProfileView : UserControl
 
         TextBox? courseBox = null;
         ComboBox? yearCombo = null;
-
         if (_user is Student s)
         {
             int halfW = (fieldWidth - 20) / 2;
@@ -117,7 +117,6 @@ public sealed class StudentProfileView : UserControl
             };
             yearCombo.Items.AddRange(new object[] { "1st Year", "2nd Year", "3rd Year", "4th Year", "5th Year" });
             yearCombo.SelectedItem = yearCombo.Items.Contains(s.YearLevel) ? s.YearLevel : "1st Year";
-
             card.Controls.AddRange(new Control[] { yearLbl, yearCombo });
             y += 78;
         }
@@ -132,6 +131,16 @@ public sealed class StudentProfileView : UserControl
                 MessageBox.Show("Username cannot be empty.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
+
+            bool confirmed = ConfirmModal.ConfirmWithDim(
+                FindForm(),
+                "Save Profile Changes",
+                "Update your account profile information?",
+                confirmText: "Save Changes",
+                headerColor: StudyHubTheme.DeepSpaceSparkle,
+                confirmButtonColor: StudyHubTheme.PhthaloGreen);
+            if (!confirmed)
+                return;
 
             try
             {
@@ -157,14 +166,12 @@ public sealed class StudentProfileView : UserControl
         card.Controls.Add(saveBtn);
         y += 58;
 
-        // Change Password Section
         int passSectionY = y;
         card.Paint += (_, e) =>
         {
             using var pen = new Pen(StudyHubTheme.BorderSubtle, 1f);
             e.Graphics.DrawLine(pen, 34, passSectionY - 12, card.Width - 34, passSectionY - 12);
         };
-
         card.Controls.Add(new Label
         {
             Text = "Change Password",
@@ -185,7 +192,6 @@ public sealed class StudentProfileView : UserControl
 
         var confirmPassBox = UiHelpers.CreateLabeledInput(card, "CONFIRM NEW PASSWORD", "", 34 + (thirdW + 16) * 2, y, thirdW, 38, "Re-enter new password");
         confirmPassBox.UseSystemPasswordChar = true;
-
         y += 78;
 
         var changePassBtn = StudyHubTheme.CreateRoundedButton("Change Password", StudyHubTheme.MustardGreen, Color.White, 10, new Font("Segoe UI", 9.5f, FontStyle.Bold));
@@ -199,6 +205,16 @@ public sealed class StudentProfileView : UserControl
                 return;
             }
 
+            bool confirmed = ConfirmModal.ConfirmWithDim(
+                FindForm(),
+                "Change Password",
+                "Are you sure you want to change your account password?",
+                confirmText: "Change Password",
+                headerColor: StudyHubTheme.DeepSpaceSparkle,
+                confirmButtonColor: StudyHubTheme.MustardGreen);
+            if (!confirmed)
+                return;
+
             try
             {
                 if (!_authService.ChangePassword(_user, currentPassBox.Text, newPassBox.Text, out string error))
@@ -206,7 +222,6 @@ public sealed class StudentProfileView : UserControl
                     MessageBox.Show(error, "Password Change Failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
-
                 currentPassBox.Text = "";
                 newPassBox.Text = "";
                 confirmPassBox.Text = "";
