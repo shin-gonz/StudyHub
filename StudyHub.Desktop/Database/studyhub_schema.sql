@@ -68,5 +68,4 @@ CREATE TABLE IF NOT EXISTS reports (
 
 -- Seed Default Accounts (Passwords are automatically upgraded to PBKDF2 hashes on first login)
 INSERT IGNORE INTO users (user_id, full_name, email, PASSWORD, ROLE, course, year_level) VALUES
-(1, 'System Admin', 'admin@studyhub.edu', 'admin123', 'Administrator', NULL, NULL),
-(2, 'Juan Dela Cruz', 'juan@student.edu', 'pass123', 'Student', 'BS Computer Science', '2nd Year');
+(1, 'System Admin', 'admin@studyhub.edu', 'PBKDF2$100000$Fk5cfBF97Fhfd5cmFBAtGQ==$jUxqs27FZcF8DQwPzceoefH7ejYW8yDSkOelwlBEM0Y=', 'Administrator', NULL, NULL);
