@@ -6,7 +6,9 @@ using StudyHub.Desktop.Theme;
 using StudyHub.Desktop.Views;
 using StudyHub.Models;
 using StudyHub.Services;
+
 namespace StudyHub.Desktop;
+
 public partial class Form1 : Form
 {
     private readonly AuthenticationService _authService = new();
@@ -17,6 +19,7 @@ public partial class Form1 : Form
     private string _activeNav = "Browse & Search";
     private string _searchFilter = "";
     private Panel? _contentHost;
+
     public Form1()
     {
         _moderationService = new ModerationService(_resourceService, _commentService);
@@ -29,11 +32,13 @@ public partial class Form1 : Form
         DoubleBuffered = true;
         ShowLoginScreen();
     }
+
     public void ResetSearch()
     {
         _searchFilter = "";
         ShowWorkspace();
     }
+
     private void ShowLoginScreen()
     {
         _currentUser = null;
@@ -47,6 +52,7 @@ public partial class Form1 : Form
         });
         Controls.Add(authView);
     }
+
     private void ShowWorkspace()
     {
         if (_currentUser == null)
@@ -76,12 +82,14 @@ public partial class Form1 : Form
         _contentHost.BringToFront();
         LoadActiveView();
     }
+
     private void LoadActiveView()
     {
         if (_contentHost == null || _currentUser == null) return;
         _contentHost.Controls.Clear();
         UserControl view = _currentUser switch
         {
+            Administrator admin when _activeNav == "My Profile" => new StudentProfileView(admin, _authService),
             Administrator admin => new AdminModerationView(admin, _activeNav, _searchFilter, _resourceService, _commentService, _moderationService),
             Student student when _activeNav == "My Profile" => new StudentProfileView(student, _authService),
             Student student => new StudentResourcesView(student, _activeNav, _searchFilter, _resourceService, _commentService, _moderationService),
@@ -90,6 +98,7 @@ public partial class Form1 : Form
         view.Dock = DockStyle.Fill;
         _contentHost.Controls.Add(view);
     }
+
     private Panel BuildSidebar(bool isAdmin)
     {
         var side = new SidebarGradientPanel { Dock = DockStyle.Fill };
@@ -115,7 +124,7 @@ public partial class Form1 : Form
         };
         side.Controls.AddRange(new Control[] { logoBox, titleLbl, menuHeading });
         string[] navItems = isAdmin
-            ? new[] { "Review Reported Contents", "All Shared Resources" }
+            ? new[] { "Review Reported Contents", "All Shared Resources", "My Profile" }
             : new[] { "Browse & Search", "Bookmarked Resources", "Recently Viewed", "Uploaded Resources", "My Profile" };
         int y = 162;
         foreach (var item in navItems)
@@ -177,6 +186,7 @@ public partial class Form1 : Form
         side.Controls.Add(logoutPanel);
         return side;
     }
+
     private Panel BuildTopBar(bool isAdmin)
     {
         var bar = new Panel { Dock = DockStyle.Top, Height = 76, BackColor = StudyHubTheme.TopBarBg };
